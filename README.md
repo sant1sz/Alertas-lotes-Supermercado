@@ -1,5 +1,11 @@
 # AlertaLote
 
+[![CI](https://github.com/sant1sz/Alertas-lotes-Supermercado/actions/workflows/ci.yml/badge.svg)](https://github.com/sant1sz/Alertas-lotes-Supermercado/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4-6DB33F)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+
 API REST para **minimercados y tiendas de barrio** que controla el inventario por **lotes** y avisa qué productos están **vencidos o próximos a vencer**, para retirarlos o rotarlos a tiempo y evitar pérdidas.
 
 ## Qué hace
@@ -13,7 +19,7 @@ API REST para **minimercados y tiendas de barrio** que controla el inventario po
 
 ## Tecnologías
 
-Java 21 · Spring Boot 4 (Web MVC, Data JPA, Validation, Scheduling) · MySQL · Maven · JUnit 5
+Java 21 · Spring Boot 4 (Web MVC, Data JPA, Validation, Scheduling) · MySQL · springdoc-openapi (Swagger UI) · Maven · JUnit 5 · H2 (pruebas) · GitHub Actions
 
 ## Arquitectura
 
@@ -22,10 +28,10 @@ controller/   Endpoints REST
 service/      Reglas de negocio (validaciones, alertas, reporte)
 repository/   Acceso a datos con Spring Data JPA
 model/        Entidades: Negocio, Producto, Lote, Alerta
-dto/          Datos de entrada y salida, con validaciones
+dto/          Peticiones (con validaciones) y respuestas: la API nunca expone las entidades JPA
 estructura/   MonticuloMinimo y ColaVencimientos (cola de prioridad)
 exception/    Manejo centralizado de errores (400, 404, 409)
-config/       Reloj de la aplicación (zona horaria de Colombia)
+config/       Reloj de la aplicación (zona horaria de Colombia) y documentación OpenAPI
 ```
 
 ## Cómo ejecutarlo
@@ -44,6 +50,14 @@ config/       Reloj de la aplicación (zona horaria de Colombia)
    ./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
    ```
 4. La API queda en `http://localhost:8080/api`. En `pruebas.http` hay ejemplos de todas las peticiones.
+
+## Documentación interactiva (Swagger)
+
+Con la aplicación corriendo, abre **http://localhost:8080/swagger-ui.html**. Ahí están todos los endpoints con sus datos de entrada y salida, y se pueden probar desde el navegador sin Postman. La especificación OpenAPI en JSON está en `/v3/api-docs`.
+
+## Cómo llega la alerta por WhatsApp
+
+AlertaLote no necesita una app propia para avisar: `GET /api/alertas/whatsapp/{idNegocio}` arma el mensaje con las alertas pendientes y devuelve un enlace `wa.me`. Al abrirlo, WhatsApp queda con el texto escrito y listo para enviar al número del negocio. El envío totalmente automático, sin abrir el enlace, está en los próximos pasos.
 
 ## Endpoints
 
@@ -74,7 +88,7 @@ Content-Type: application/json
 {
   "codigoBarras": "7702001000011",
   "cantidad": 15,
-  "fechaVencimiento": "2026-11-12",
+  "fechaVencimiento": "2026-12-20",
   "ubicacion": "Nevera 2"
 }
 ```
@@ -106,13 +120,22 @@ alertas.zona-horaria=America/Bogota
 ./mvnw test
 ```
 
-Incluye pruebas del montículo (orden correcto con 1.000 datos aleatorios), de la cola de vencimientos y de la redacción de alertas. La prueba `contextLoads` necesita MySQL encendido.
+No necesitas MySQL para las pruebas: usan una base **H2 en memoria**. Incluyen:
+
+- **Unitarias:** el montículo (orden correcto con 1.000 datos aleatorios), la cola de vencimientos y la redacción de las alertas.
+- **De integración** (`FlujoAlertasIntegracionTest`): registra negocios, productos y lotes, genera las alertas, comprueba que no se repiten ni se mezclan tiendas, y arma el mensaje de WhatsApp.
+
+GitHub Actions las ejecuta en cada push (insignia **CI** arriba).
 
 ## Próximos pasos
 
 - Envío automático por la API oficial de WhatsApp Business.
 - Autenticación para que cada negocio vea solo sus datos.
 - Interfaz web o móvil para escanear el código de barras al registrar un lote.
+
+## Licencia
+
+[MIT](LICENSE)
 
 ## Autor
 
